@@ -1,6 +1,6 @@
 # Kerala Lottery Data Analysis
 
-**Live website:** https://aksharaswathi2609.github.io/lottery-analysis/
+**Live website:** https://aksharaswathi2609.github.io/lottery-analysis/#/home
 **Repository:** https://github.com/aksharaswathi2609/lottery-analysis
 
 A modern, **read-only** historical statistics dashboard for Kerala State Lottery data, built with plain **HTML, CSS, and JavaScript** — no framework, no build step.
