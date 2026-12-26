@@ -2,6 +2,11 @@
 
 A modern, **read-only** historical statistics dashboard for Kerala State Lottery data, built with plain **HTML, CSS, and JavaScript** — no framework, no build step.
 
+Website
+
+    Live website: https://aksharaswathi2609.github.io/lottery-analysis/
+
+    The live website is hosted with GitHub Pages. The local URL works after starting the downloaded project with the command shown below.
 > ⚠️ **Data integrity is the top priority.** This repository ships with **clearly-labeled SAMPLE data** so every feature works out of the box. The sample numbers are **illustrative placeholders, not real lottery results.** Load verified data from authorized sources before relying on anything here, and the app will never present sample data as real.
 
 ---
