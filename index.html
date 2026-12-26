@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kerala Lottery Data Analysis (single-file)</title>
+  <meta name="description" content="Read-only historical statistics dashboard for Kerala State Lottery data. No predictions, no fabricated results." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+/* ===========================================================
+   Kerala Lottery Data Analysis — Dark navy + white theme
+   =========================================================== */
+:root {
+  --navy-900: #060d20;
+  --navy-850: #08122b;
+  --navy-800: #0a1733;
+  --navy-700: #0e1f47;
+  --navy-600: #142a5c;
+  --line: #233665;
+  --line-soft: #1a2c57;
+  --text: #eef2fb;
+  --muted: #9fb0d6;
+  --muted-2: #6f82ad;
+  --gold: #f5b301;
+  --gold-soft: #ffd766;
+  --green: #28c08a;
+  --amber: #f5a623;
+  --blue: #4aa3ff;
+  --red: #ef5b6b;
+  --radius: 14px;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font);
+  color: var(--text);
+  background:
+    radial-gradient(1200px 600px at 80% -10%, rgba(74, 163, 255, 0.10), transparent 60%),
+    radial-gradient(1000px 500px at -10% 10%, rgba(245, 179, 1, 0.08), transparent 55%),
+    linear-gradient(180deg, var(--navy-900), var(--navy-850));
+  background-attachment: fixed;
+  min-height: 100vh;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--blue); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ---------------- Status banner ---------------- */
+.status-banner {
+  padding: 11px 18px;
+  font-size: 14px;
+  text-align: center;
+  border-bottom: 1px solid transparent;
+}
+.status-banner a { color: #fff; text-decoration: underline; }
+.status-banner.alert {
+  background: linear-gradient(90deg, rgba(245, 166, 35, 0.20), rgba(239, 91, 107, 0.18));
+  border-bottom-color: rgba(245, 166, 35, 0.5);
+  color: #ffe8bf;
+}
+.status-banner.warn {
+  background: rgba(74, 163, 255, 0.14);
+  border-bottom-color: rgba(74, 163, 255, 0.4);
+  color: #d6ecff;
+}
+
+/* ---------------- Top bar ---------------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 22px;
+  background: rgba(8, 18, 43, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line-soft);
+}
+.brand { display: flex; align-items: center; gap: 12px; color: var(--text); }
+.brand:hover { text-decoration: none; }
+.brand-mark {
+  width: 42px; height: 42px;
+  display: grid; place-items: center;
+  font-weight: 800; letter-spacing: 0.5px;
+  color: #1a1300;
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold));
+  border-radius: 11px;
+  box-shadow: 0 6px 18px rgba(245, 179, 1, 0.35);
+}
+.brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+.brand-title { font-weight: 800; font-size: 15px; letter-spacing: 0.4px; }
+.brand-sub { font-size: 11.5px; color: var(--muted-2); }
+
+.mainnav { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.mainnav a {
+  color: var(--muted);
+  padding: 9px 14px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.mainnav a:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); text-decoration: none; }
+.mainnav a.active { color: #1a1300; background: linear-gradient(135deg, var(--gold-soft), var(--gold)); }
+
+.update-btn {
+  margin-left: 8px;
+  background: rgba(74, 163, 255, 0.12);
+  color: var(--blue);
+  border: 1px solid rgba(74, 163, 255, 0.4);
+  padding: 9px 13px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  font-family: var(--font);
+}
+.update-btn:hover { background: rgba(74, 163, 255, 0.22); }
+
+.nav-toggle {
+  display: none;
+  margin-left: auto;
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--text);
+  font-size: 20px;
+  border-radius: 10px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+/* ---------------- Update status line ---------------- */
+.update-status {
+  font-size: 12.5px;
+  color: var(--muted-2);
+  padding: 6px 22px;
+  border-bottom: 1px solid var(--line-soft);
+  background: rgba(0, 0, 0, 0.15);
+}
+.update-status.ok { color: #9fe6c9; }
+.update-status.err { color: #ffc2c9; }
+.update-status .stale { color: var(--amber); font-weight: 600; }
+
+/* ---------------- Layout ---------------- */
+.app { max-width: 1180px; margin: 0 auto; padding: 26px 22px 60px; }
+.panel {
+  background: linear-gradient(180deg, rgba(14, 31, 71, 0.85), rgba(10, 23, 51, 0.85));
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  padding: 22px 24px;
+  box-shadow: var(--shadow);
+  margin-bottom: 22px;
+}
+.panel h2 { margin: 0 0 6px; font-size: 21px; letter-spacing: 0.2px; }
+.panel h3 { margin: 22px 0 8px; font-size: 16px; color: var(--gold-soft); }
+.muted { color: var(--muted); font-size: 14px; }
+.copy { color: var(--muted-2); font-size: 12.5px; }
+
+/* ---------------- Hero ---------------- */
+.hero { margin-bottom: 22px; }
+.hero h1 {
+  font-size: clamp(26px, 4.5vw, 40px);
+  font-weight: 800;
+  margin: 0 0 8px;
+  letter-spacing: 0.5px;
+  background: linear-gradient(90deg, #fff, var(--gold-soft));
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.hero-sub { color: var(--muted); margin: 0 0 14px; font-size: 15px; }
+.meta-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.meta-chip {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line-soft);
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.meta-chip strong { color: var(--text); }
+
+/* ---------------- Stat cards ---------------- */
+.stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
+.stat-card {
+  background: linear-gradient(180deg, rgba(20, 42, 92, 0.7), rgba(10, 23, 51, 0.7));
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  padding: 18px;
+  text-align: center;
+}
+.stat-value { font-size: 28px; font-weight: 800; color: var(--gold-soft); font-family: var(--mono); }
+.stat-value.small { font-size: 16px; line-height: 1.25; }
+.stat-label { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+.small-grid { grid-template-columns: repeat(4, 1fr); }
+
+/* ---------------- Quick links ---------------- */
+.quick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 22px; }
+.quick-card {
+  display: flex; gap: 14px; align-items: center;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  color: var(--text);
+}
+.quick-card:hover { border-color: var(--gold); text-decoration: none; transform: translateY(-2px); transition: 0.15s; }
+.qc-icon { font-size: 26px; }
+.quick-card h3 { margin: 0 0 2px; font-size: 15px; color: var(--gold-soft); }
+.quick-card p { margin: 0; font-size: 13px; color: var(--muted); }
+
+/* ---------------- Pills ---------------- */
+.pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.3px; }
+.pill-verified { background: rgba(40, 192, 138, 0.16); color: #6ff0c0; border: 1px solid rgba(40, 192, 138, 0.4); }
+.pill-sample { background: rgba(245, 166, 35, 0.16); color: #ffcf85; border: 1px solid rgba(245, 166, 35, 0.4); }
+.pill-partial { background: rgba(74, 163, 255, 0.16); color: #9ccdff; border: 1px solid rgba(74, 163, 255, 0.4); }
+.pill-unavailable { background: rgba(159, 130, 173, 0.16); color: #c9b8d6; border: 1px solid rgba(159, 130, 173, 0.4); }
+
+/* ---------------- Search ---------------- */
+.search-bar { display: flex; gap: 10px; margin: 14px 0; }
+.search-input {
+  flex: 1;
+  max-width: 320px;
+  font-family: var(--mono);
+  font-size: 22px;
+  letter-spacing: 4px;
+  text-align: center;
+  padding: 12px 14px;
+  background: var(--navy-900);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--text);
+}
+.search-input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(245, 179, 1, 0.18); }
+
+.btn {
+  border: none; cursor: pointer; font-family: var(--font); font-weight: 700;
+  padding: 11px 18px; border-radius: 11px; font-size: 14px;
+}
+.btn.primary { background: linear-gradient(135deg, var(--gold-soft), var(--gold)); color: #1a1300; }
+.btn.primary:hover { filter: brightness(1.05); }
+.btn.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+.btn.ghost:hover { color: var(--text); border-color: var(--gold); }
+.btn.back { display: inline-block; margin-bottom: 14px; }
+
+.filters { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; margin: 14px 0; }
+.filters label { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--muted); }
+select, .filters input {
+  background: var(--navy-900); color: var(--text);
+  border: 1px solid var(--line); border-radius: 10px;
+  padding: 9px 11px; font-size: 14px; font-family: var(--font); min-width: 150px;
+}
+.filters input { min-width: 170px; }
+select:focus, .filters input:focus { outline: none; border-color: var(--gold); }
+
+.search-results { margin-top: 10px; }
+.search-headline { display: flex; align-items: center; gap: 18px; margin-bottom: 14px; flex-wrap: wrap; }
+.big-number {
+  font-family: var(--mono); font-size: 44px; font-weight: 700; color: var(--gold-soft);
+  background: rgba(245, 179, 1, 0.08); border: 1px solid var(--line);
+  padding: 4px 18px; border-radius: 12px; letter-spacing: 3px;
+}
+.sh-meta { font-size: 14px; }
+
+/* ---------------- Tables ---------------- */
+.table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--line-soft); }
+.data-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.data-table thead th {
+  position: sticky; top: 0;
+  background: var(--navy-700);
+  color: var(--gold-soft);
+  text-align: left; padding: 11px 14px;
+  font-weight: 700; border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.data-table tbody td { padding: 10px 14px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+.data-table tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
+.data-table tbody tr.zero { opacity: 0.5; }
+.data-table tbody tr.zero .num-chip { background: rgba(255, 255, 255, 0.04); color: var(--muted-2); }
+
+.num-chip {
+  font-family: var(--mono); font-weight: 700; color: var(--text);
+  background: rgba(74, 163, 255, 0.12); border: 1px solid rgba(74, 163, 255, 0.3);
+  padding: 2px 9px; border-radius: 8px; letter-spacing: 1px;
+}
+.link-btn {
+  background: none; border: none; color: var(--blue); cursor: pointer;
+  font-family: var(--font); font-size: 13px; padding: 0; text-decoration: underline;
+}
+
+/* ---------------- Empty / warning states ---------------- */
+.empty {
+  padding: 22px; text-align: center; color: var(--muted);
+  background: rgba(255, 255, 255, 0.03); border: 1px dashed var(--line);
+  border-radius: 12px; margin-top: 10px;
+}
+.warn-empty { color: #ffd9a8; background: rgba(245, 166, 35, 0.08); border-color: rgba(245, 166, 35, 0.35); }
+
+.db-stats { font-size: 13px; color: var(--muted); margin: 8px 0 12px; }
+
+/* ---------------- Pager ---------------- */
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 14px; }
+.pg {
+  background: var(--navy-700); color: var(--text);
+  border: 1px solid var(--line); border-radius: 9px;
+  padding: 7px 11px; font-size: 13px; cursor: pointer; font-family: var(--font);
+}
+.pg:hover:not(:disabled) { border-color: var(--gold); }
+.pg.active { background: linear-gradient(135deg, var(--gold-soft), var(--gold)); color: #1a1300; border-color: var(--gold); font-weight: 700; }
+.pg:disabled { opacity: 0.4; cursor: not-allowed; }
+.pg-ell { color: var(--muted-2); padding: 0 4px; }
+.pg-info { margin-left: auto; font-size: 12.5px; color: var(--muted-2); }
+
+/* ---------------- Company cards ---------------- */
+.company-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.company-card {
+  background: linear-gradient(180deg, rgba(20, 42, 92, 0.7), rgba(10, 23, 51, 0.7));
+  border: 1px solid var(--line-soft); border-radius: var(--radius);
+  padding: 18px; color: var(--text); display: flex; flex-direction: column; gap: 8px;
+}
+.company-card:hover { border-color: var(--gold); text-decoration: none; transform: translateY(-3px); transition: 0.15s; }
+.cc-top { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
+.cc-top h3 { margin: 0; font-size: 17px; }
+.cc-freq { font-size: 12.5px; color: var(--muted); }
+.cc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0; }
+.cc-stats > div { background: rgba(0,0,0,0.2); border-radius: 10px; padding: 8px; text-align: center; }
+.cc-stats .v { display: block; font-weight: 800; font-size: 17px; color: var(--gold-soft); font-family: var(--mono); }
+.cc-stats .l { display: block; font-size: 11px; color: var(--muted-2); }
+.cc-range { font-size: 12px; color: var(--muted); }
+.cc-desc { font-size: 12.5px; color: var(--muted-2); margin-top: 2px; }
+
+.company-head { margin: 4px 0 8px; }
+.company-head .meta-row { margin-top: 8px; }
+
+/* ---------------- Footer ---------------- */
+.site-footer {
+  max-width: 1180px; margin: 0 auto; padding: 22px; color: var(--muted-2);
+  font-size: 12.5px; border-top: 1px solid var(--line-soft);
+}
+.site-footer a { color: var(--blue); }
+
+/* ---------------- Toast ---------------- */
+.toast {
+  position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px);
+  background: var(--navy-600); color: var(--text); border: 1px solid var(--line);
+  padding: 12px 18px; border-radius: 12px; font-size: 14px; font-weight: 600;
+  box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: 0.25s; z-index: 100;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.ok { border-color: rgba(40, 192, 138, 0.6); }
+.toast.err { border-color: rgba(239, 91, 107, 0.6); }
+
+/* ---------------- Responsive ---------------- */
+@media (max-width: 860px) {
+  .stat-grid, .small-grid { grid-template-columns: repeat(2, 1fr); }
+  .quick-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .nav-toggle { display: block; }
+  .mainnav {
+    position: absolute; top: 66px; right: 12px; left: 12px;
+    flex-direction: column; align-items: stretch; gap: 4px;
+    background: var(--navy-800); border: 1px solid var(--line);
+    border-radius: 12px; padding: 10px; display: none; box-shadow: var(--shadow);
+  }
+  .mainnav.open { display: flex; }
+  .mainnav a { padding: 12px; }
+  .update-btn { margin: 4px 0 0; }
+  .brand-title { font-size: 13px; }
+  .app { padding: 18px 14px 50px; }
+  .panel { padding: 16px; }
+  .stat-value.small { font-size: 14px; }
+}
+@media (max-width: 460px) {
+  .stat-grid, .small-grid { grid-template-columns: 1fr; }
+  .big-number { font-size: 34px; }
+}
+.update-status.warn { color: #ffd98a; }
+
+</style>
+</head>
+<body>
+  <div id="status-banner" class="status-banner" hidden></div>
+
+  <header class="topbar">
+    <a class="brand" href="#/home">
+      <div class="brand-mark">KL</div>
+      <div class="brand-text">
+        <span class="brand-title">KERALA LOTTERY DATA ANALYSIS</span>
+        <span class="brand-sub">Historical statistics · Read-only</span>
+      </div>
+    </a>
+    <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">☰</button>
+    <nav class="mainnav" id="mainnav">
+      <a href="#/home" data-route="home">Home</a>
+      <a href="#/search" data-route="search">Number Search</a>
+      <a href="#/database" data-route="database">Full Database</a>
+      <a href="#/companies" data-route="companies">Companies</a>
+      <button class="update-btn" id="update-btn" title="Check the data source for new verified records">↻ Check for updates</button>
+    </nav>
+  </header>
+
+  <div id="update-status" class="update-status"></div>
+
+  <main id="app" class="app"></main>
+
+  <footer class="site-footer">
+    <p><strong>Read-only statistics tool.</strong> This application does not sell tickets, accept bets, predict winning numbers, or guarantee outcomes. Past draws do not influence future results.</p>
+    <p>Authorized data sources:
+      <a href="https://statelottery.kerala.gov.in/" target="_blank" rel="noopener">Directorate of Kerala State Lotteries</a> ·
+      <a href="https://www.lotteryagent.kerala.gov.in/result/public/" target="_blank" rel="noopener">Official Results Portal</a>
+    </p>
+    <p class="copy">Built as a static, deployable dashboard. Verify all results against official Kerala Government publications.</p>
+  </footer>
+
+  <script>
+/* ===========================================================
+   Kerala Lottery Data Analysis — DATA STORE (document DB)
+   -----------------------------------------------------------
+   IMPORTANT — DATA INTEGRITY
+   This file currently contains DEMONSTRATION / SAMPLE data only.
+   The winning numbers below are illustrative placeholders and are
+   NOT real Kerala State Lottery results. They exist so the UI,
+   search, frequency counts and pagination are fully functional.
+
+   To use REAL data:
+     1. Obtain verified records from an AUTHORIZED source
+        (e.g. the official Kerala State Lotteries Department portal).
+     2. Place them in data/raw-input.json using the schema shown,
+        or write data/lottery-data.json directly.
+     3. Run:  node scripts/fetch-data.js
+        This regenerates BOTH data/lottery-data.json and this file,
+        and never invents or scrapes numbers on its own.
+
+   Schema:
+     meta:   { title, lastUpdated(ISO), dataStatus,
+               disclaimer, sources:[{name,url}] }
+     companies: [{
+       id, name, frequency, description, status,
+       draws: [{ date:"YYYY-MM-DD", drawName, winningNumbers:["0000".."9999"],
+                 reference, status }]
+     }]
+   =========================================================== */
+window.LOTTERY_DATA = {
+  "meta": {
+    "title": "KERALA LOTTERY DATA ANALYSIS",
+    "lastUpdated": "2026-12-20T15:00:00+05:30",
+    "dataStatus": "sample",
+    "disclaimer": "This is a DEMONSTRATION build containing SAMPLE data. The winning numbers shown are illustrative placeholders and are NOT real Kerala State Lottery results. Do not use them for any real-world decision. Load verified data from authorized sources (e.g. the official Kerala State Lotteries Department portal) before relying on this application.",
+    "sources": [
+      { "name": "Directorate of Kerala State Lotteries (Official)", "url": "https://statelottery.kerala.gov.in/" },
+      { "name": "Kerala Lottery Official Results (Agents portal)", "url": "https://www.lotteryagent.kerala.gov.in/result/public/" }
+    ]
+  },
+  "companies": [
+    {
+      "id": "win-win",
+      "name": "Win-Win",
+      "frequency": "Weekly (Mondays)",
+      "description": "Long-running weekly Kerala State Lottery draw (sample coverage only).",
+      "status": "sample",
+      "draws": [
+        { "date": "2024-01-01", "drawName": "Win-Win W-700", "winningNumbers": ["4521", "8830", "1192"], "reference": "https://statelottery.kerala.gov.in/", "status": "sample" },
+        { "date": "2024-01-08", "drawName": "Win-Win W-701", "winningNumbers": ["2307", "4521", "6644"], "reference": "https://statelottery.kerala.gov.in/", "status": "sample" },
+        { "date": "2024-01-15", "drawName": "Win-Win W-702", "winningNumbers": ["7781", "1192", "3456"], "reference": "https://statelottery.kerala.gov.in/", "status": "sample" },
+        { "date": "2024-01-22", "drawName": "Win-Win W-703", "winningNumbers": ["4521", "0090", "5523"], "reference": "https://statelottery.kerala.gov.in/", "status": "sample" }
+      ]
+    },
+    {
+      "id": "sthree-sakthi",
+      "name": "Sthree Sakthi",
+      "frequency": "Weekly (Tuesdays)",
+      "description": "Weekly Kerala State Lottery draw for women's welfare schemes (sample coverage only).",
+      "status": "sample",
+      "draws": [
+        { "date": "2024-01-02", "drawName": "Sthree Sakthi SS-400", "winningNumbers": ["1122", "9834", "4521"], "reference": "https://statelottery.kerala.gov.in/", "status": "sample" },
+        { "date": "2024-01-09", "drawName": "Sthree Sakthi SS-401", "winningNumbers": ["5567", "2210", "7788"], "reference": "https://statelottery.kerala.gov.in/", "status": "sample" },
+        { "date": "2024-01-16", "drawName": "Sthree Sakthi SS-402", "winningNumbers": ["1192", "3344", "6655"], "reference": "https://statelottery.kerala.gov.in/", "status": "sample" }
+      ]
+    },
+    {
+      "id": "akshaya",
+      "name": "Akshaya",
+      "frequency": "Weekly (Wednesdays)",
+      "description": "Weekly Kerala State Lottery draw (sample coverage only).",
+      "status": "sample",
+      "draws": [
+        { "date": "2024-01-03", "drawName": "Akshaya AK-600", "winningNumbers": ["4521", "1234", "9876"], "reference": "https://statelottery.kerala.gov.in/", "status": "sample" },
+        { "date": "2024-01-10", "drawName": "Akshaya AK-601", "winningNumbers": ["4321", "7781", "2233"], "reference": "https://statelottery.kerala.gov.in/", "status": "sample" },
+        { "date": "2024-01-17", "drawName": "Akshaya AK-602", "winningNumbers": ["1192", "8899", "1010"], "reference": "https://statelottery.kerala.gov.in/", "status": "sample" }
+      ]
+    },
+    {
+      "id": "karunya-plus",
+      "name": "Karunya Plus",
+      "frequency": "Weekly (Thursdays)",
+      "description": "Weekly Kerala State Lottery draw for medical-support schemes (sample coverage only).",
+      "status": "sample",
+      "draws": [
+        { "date": "2024-01-04", "drawName": "Karunya Plus KN-500", "winningNumbers": ["3456", "5567", "4521"], "reference": "https://statelottery.kerala.gov.in/", "status": "sample" },
+        { "date": "2024-01-11", "drawName": "Karunya Plus KN-501", "winningNumbers": ["2233", "7788", "0090"], "reference": "https://statelottery.kerala.gov.in/", "status": "sample" }
+      ]
+    },
+    {
+      "id": "nirmal",
+      "name": "Nirmal Weekly",
+      "frequency": "Weekly (Fridays)",
+      "description": "Weekly Kerala State Lottery draw (no sample records loaded — shown to demonstrate zero-coverage handling).",
+      "status": "sample",
+      "draws": []
+    },
+    {
+      "id": "karunya",
+      "name": "Karunya",
+      "frequency": "Weekly (Saturdays)",
+      "description": "Weekly Kerala State Lottery draw for medical-support schemes (no sample records loaded).",
+      "status": "sample",
+      "draws": []
+    },
+    {
+      "id": "pournami",
+      "name": "Pournami",
+      "frequency": "Weekly (Sundays)",
+      "description": "Weekly Kerala State Lottery draw (no sample records loaded).",
+      "status": "sample",
+      "draws": []
+    },
+    {
+      "id": "onam-bumper",
+      "name": "Onam Bumper",
+      "frequency": "Annual (Onam festival)",
+      "description": "Festival bumper draw (sample coverage only).",
+      "status": "sample",
+      "draws": [
+        { "date": "2023-08-20", "drawName": "Onam Bumper BR-92", "winningNumbers": ["4521", "1234", "5678", "9012", "3456"], "reference": "https://statelottery.kerala.gov.in/", "status": "sample" }
+      ]
+    }
+  ]
+};
+
+</script>
+  <script>
+'use strict';
+(function () {
+  // ===================== State =====================
+  const EMBEDDED = window.LOTTERY_DATA;
+  let DATA = null;
+  let DATA_SOURCE = 'embedded';   // 'live' = fetched data/lottery-data.json, 'embedded' = bundled copy
+  let GLOBAL = null;            // number -> { count, records[] }
+  let COMPANY_INDEX = {};       // companyId -> number -> { count, records[] }
+  let TOTAL_RECORDS = 0;
+  let UPDATE_TIMER = null;
+  let CURRENT_ROUTE = 'home';
+  const PAGE_SIZE = 100;
+  const STALE_DAYS = 7;
+
+  const dbState = { filter: 'all', search: '', page: 1 };
+  const companyState = {};
+
+  // ===================== Helpers =====================
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+  const pad4 = n => String(n).padStart(4, '0');
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return esc(iso);
+    return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+  function statusPill(status) {
+    const map = {
+      verified: ['verified', 'Verified'],
+      sample: ['sample', 'Sample'],
+      partial: ['partial', 'Partial'],
+      unverified: ['unavailable', 'Unverified'],
+      unavailable: ['unavailable', 'Unavailable']
+    };
+    const m = map[status] || ['unavailable', status || 'Unknown'];
+    return `<span class="pill pill-${m[0]}">${m[1]}</span>`;
+  }
+  const setApp = html => { $('#app').innerHTML = html; };
+  function isStale(iso) {
+    if (!iso) return true;
+    const t = new Date(iso).getTime();
+    if (isNaN(t)) return true;
+    return (Date.now() - t) > STALE_DAYS * 86400000;
+  }
+
+  // ===================== Data load + index =====================
+  async function loadData() {
+    try {
+      const res = await fetch('data/lottery-data.json', { cache: 'no-store' });
+      if (res.ok) {
+        const json = await res.json();
+        if (json && Array.isArray(json.companies)) { DATA = json; DATA_SOURCE = 'live'; return; }
+      }
+    } catch (e) { /* file:// or offline — fall back to embedded */ }
+    DATA = EMBEDDED;
+    DATA_SOURCE = 'embedded';
+  }
+
+  function buildIndexes() {
+    GLOBAL = {};
+    for (let i = 0; i < 10000; i++) { const k = pad4(i); GLOBAL[k] = { count: 0, records: [] }; }
+    COMPANY_INDEX = {};
+    TOTAL_RECORDS = 0;
+    (DATA.companies || []).forEach(c => {
+      const idx = {};
+      for (let i = 0; i < 10000; i++) { const k = pad4(i); idx[k] = { count: 0, records: [] }; }
+      (c.draws || []).forEach(d => {
+        (d.winningNumbers || []).forEach(n => {
+          if (!/^\d{1,4}$/.test(String(n))) return;
+          const key = pad4(parseInt(n, 10));
+          if (!GLOBAL[key]) return;
+          const rec = {
+            companyId: c.id, companyName: c.name, date: d.date,
+            drawName: d.drawName, number: key,
+            status: d.status || c.status || 'unknown',
+            reference: d.reference || ''
+          };
+          GLOBAL[key].count++;
+          GLOBAL[key].records.push(rec);
+          if (idx[key]) { idx[key].count++; idx[key].records.push(rec); }
+          TOTAL_RECORDS++;
+        });
+      });
+      COMPANY_INDEX[c.id] = idx;
+    });
+  }
+
+  function dateRange() {
+    let from = null, to = null;
+    (DATA.companies || []).forEach(c => (c.draws || []).forEach(d => {
+      if (from === null || d.date < from) from = d.date;
+      if (to === null || d.date > to) to = d.date;
+    }));
+    return { from, to };
+  }
+  function companyDateRange(c) {
+    let from = null, to = null;
+    (c.draws || []).forEach(d => {
+      if (from === null || d.date < from) from = d.date;
+      if (to === null || d.date > to) to = d.date;
+    });
+    return { from, to };
+  }
+
+  // ===================== UI chrome =====================
+  function showBanner() {
+    const b = $('#status-banner');
+    const status = (DATA.meta && DATA.meta.dataStatus) || 'sample';
+    if (status === 'verified') { b.hidden = true; return; }
+    const label = status === 'partial' ? 'PARTIAL / UNVERIFIED DATA' : 'SAMPLE / DEMONSTRATION DATA';
+    b.className = 'status-banner ' + (status === 'partial' ? 'warn' : 'alert');
+    b.innerHTML = `⚠ <strong>${label}:</strong> The numbers shown are illustrative placeholders and are <u>not</u> real Kerala State Lottery results. Load verified data from authorized sources before relying on this app. <a href="#/home">Read more</a>`;
+    b.hidden = false;
+  }
+  function setActive(route) {
+    $$('.mainnav a[data-route]').forEach(a => a.classList.toggle('active', a.dataset.route === route));
+  }
+  function toast(msg, kind) {
+    let t = $('#toast');
+    if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; document.body.appendChild(t); }
+    t.textContent = msg;
+    t.className = 'toast show ' + (kind || '');
+    clearTimeout(t._tm);
+    t._tm = setTimeout(() => { t.className = 'toast'; }, 3200);
+  }
+  function setUpdateStatus(state, ts) {
+    const el = $('#update-status');
+    if (!el) return;
+    if (state === 'ok') {
+      el.className = 'update-status ok';
+      el.innerHTML = `✓ Data source reachable · last updated ${fmtDate(ts)} ${isStale(ts) ? '· <span class="stale">data may be stale</span>' : ''}`;
+    } else if (state === 'error') {
+      el.className = 'update-status err';
+      el.innerHTML = `⚠ Update check failed — showing last loaded data (${fmtDate(ts)}). Verify the data source.`;
+    } else if (state === 'embedded') {
+      el.className = 'update-status warn';
+      el.innerHTML = `📦 Bundled copy — showing data as of ${fmtDate(ts)}. Live update checks require the hosted site (see README).`;
+    } else if (state === 'checking') {
+      el.className = 'update-status';
+      el.textContent = 'Checking for updates…';
+    }
+  }
+
+  // ===================== Router =====================
+  function router() {
+    let hash = location.hash.replace(/^#\/?/, '');
+    const parts = hash.split('/');
+    const base = parts[0] || 'home';
+    const param = parts[1] || '';
+    closeNav();
+    if (base === 'company' && param) renderCompany(param);
+    else if (base === 'search') renderSearch();
+    else if (base === 'database') renderDatabase();
+    else if (base === 'companies') renderCompanies();
+    else renderHome();
+    window.scrollTo(0, 0);
+  }
+  const closeNav = () => $('#mainnav').classList.remove('open');
+
+  // ===================== Home =====================
+  function renderHome() {
+    CURRENT_ROUTE = 'home'; setActive('home'); showBanner();
+    const meta = DATA.meta || {};
+    const companies = DATA.companies || [];
+    const withData = companies.filter(c => (c.draws || []).length > 0);
+    const overall = dateRange();
+    const status = meta.dataStatus || 'sample';
+    const sources = (meta.sources || []).map(s =>
+      `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a></li>`).join('');
+    setApp(`
+      <section class="hero">
+        <h1>${esc(meta.title || 'KERALA LOTTERY DATA ANALYSIS')}</h1>
+        <p class="hero-sub">Read-only historical statistics dashboard for Kerala State Lottery data.</p>
+        <div class="meta-row">
+          <div class="meta-chip">${statusPill(status)}</div>
+          <div class="meta-chip">Last data update: <strong>${fmtDate(meta.lastUpdated)}</strong></div>
+          <div class="meta-chip">${withData.length} of ${companies.length} companies have records loaded</div>
+        </div>
+      </section>
+      <section class="stat-grid">
+        <div class="stat-card"><div class="stat-value">${companies.length}</div><div class="stat-label">Companies / brands tracked</div></div>
+        <div class="stat-card"><div class="stat-value">${TOTAL_RECORDS.toLocaleString()}</div><div class="stat-label">Winning-number records</div></div>
+        <div class="stat-card"><div class="stat-value">10,000</div><div class="stat-label">Numbers monitored (0000–9999)</div></div>
+        <div class="stat-card"><div class="stat-value small">${overall.from ? fmtDate(overall.from) : '—'}<br>–<br>${overall.to ? fmtDate(overall.to) : '—'}</div><div class="stat-label">Date range covered</div></div>
+      </section>
+      <section class="quick-grid">
+        <a class="quick-card" href="#/search"><div class="qc-icon">🔎</div><div><h3>Number Search</h3><p>Look up any 4-digit number's historical frequency.</p></div></a>
+        <a class="quick-card" href="#/database"><div class="qc-icon">📊</div><div><h3>Full Database</h3><p>Browse all 0000–9999 numbers with appearance counts.</p></div></a>
+        <a class="quick-card" href="#/companies"><div class="qc-icon">🏢</div><div><h3>Companies</h3><p>Per-brand dashboards and draw coverage.</p></div></a>
+      </section>
+      <section class="panel">
+        <h2>About this data</h2>
+        <p class="disclaimer">${esc(meta.disclaimer || '')}</p>
+        <p>This application is a <strong>read-only statistics tool</strong>. It does not sell tickets, accept bets, predict future winning numbers, or guarantee outcomes. Always verify any result against the official Kerala State Lotteries Department publications before acting on it.</p>
+        <h3>Authorized data sources</h3>
+        <ul class="src-list">${sources || '<li>No sources configured.</li>'}</ul>
+      </section>
+    `);
+  }
+
+  // ===================== Search =====================
+  function renderSearch() {
+    CURRENT_ROUTE = 'search'; setActive('search'); showBanner();
+    const companies = (DATA.companies || []).map(c =>
+      `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+    setApp(`
+      <section class="panel">
+        <h2>Number Search</h2>
+        <p class="muted">Enter any 4-digit number from <strong>0000</strong> to <strong>9999</strong>. See how often it has appeared in the loaded historical records.</p>
+        <div class="search-bar">
+          <input id="search-input" class="search-input" type="text" inputmode="numeric" maxlength="4" placeholder="e.g. 4521" autocomplete="off">
+          <button class="btn primary" id="search-go">Search</button>
+        </div>
+        <div class="filters">
+          <label>Company
+            <select id="search-company"><option value="all">All companies</option>${companies}</select>
+          </label>
+          <label>Draw date
+            <select id="search-date"><option value="all">All dates</option></select>
+          </label>
+        </div>
+        <div id="search-results" class="search-results"></div>
+      </section>
+    `);
+    const input = $('#search-input');
+    input.addEventListener('input', () => {
+      input.value = input.value.replace(/[^0-9]/g, '').slice(0, 4);
+      refreshDateOptions();
+    });
+    $('#search-go').addEventListener('click', doNumberSearch);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') doNumberSearch(); });
+    $('#search-company').addEventListener('change', doNumberSearch);
+    $('#search-date').addEventListener('change', doNumberSearch);
+    input.value = '4521';
+    refreshDateOptions();
+    doNumberSearch();
+  }
+
+  function refreshDateOptions() {
+    const raw = ($('#search-input').value || '').trim();
+    const sel = $('#search-date');
+    if (!sel) return;
+    const current = sel.value;
+    let dates = [];
+    if (/^\d{1,4}$/.test(raw)) {
+      const key = pad4(parseInt(raw || '0', 10));
+      const recs = (GLOBAL[key] && GLOBAL[key].records) || [];
+      dates = Array.from(new Set(recs.map(r => r.date))).sort();
+    }
+    sel.innerHTML = '<option value="all">All dates</option>' + dates.map(d =>
+      `<option value="${esc(d)}">${esc(d)}</option>`).join('');
+    if (dates.includes(current)) sel.value = current;
+  }
+
+  function doNumberSearch() {
+    const raw = ($('#search-input').value || '').trim();
+    const res = $('#search-results');
+    if (!/^\d{1,4}$/.test(raw)) {
+      res.innerHTML = `<div class="empty">Enter a 4-digit number between 0000 and 9999.</div>`;
+      return;
+    }
+    const num = pad4(parseInt(raw, 10));
+    const company = $('#search-company').value;
+    const date = $('#search-date').value;
+    const entry = GLOBAL[num] || { count: 0, records: [] };
+    let records = entry.records;
+    if (company !== 'all') records = records.filter(r => r.companyId === company);
+    if (date !== 'all') records = records.filter(r => r.date === date);
+    const count = records.length;
+    const comps = new Set(records.map(r => r.companyId)).size;
+    let html = `<div class="search-headline">
+        <span class="big-number">${num}</span>
+        <div class="sh-meta">
+          <div>Historical appearances: <strong>${count}</strong></div>
+          <div class="muted">Across ${comps} compan${comps === 1 ? 'y' : 'ies'} · ${statusPill((DATA.meta || {}).dataStatus)}</div>
+        </div>
+      </div>`;
+    if (count === 0) {
+      html += `<div class="empty warn-empty">No historical records are available for <strong>${num}</strong> under the selected filters. This does <u>not</u> mean the number is "due" or more likely to win — past draws do not influence future outcomes.</div>`;
+    } else {
+      html += `<div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Company</th><th>Draw</th><th>Date</th><th>Number</th><th>Status</th><th>Reference</th></tr></thead>
+        <tbody>${records.map(r => `<tr>
+          <td>${esc(r.companyName)}</td>
+          <td>${esc(r.drawName || '—')}</td>
+          <td>${fmtDate(r.date)}</td>
+          <td><span class="num-chip">${esc(r.number)}</span></td>
+          <td>${statusPill(r.status)}</td>
+          <td>${r.reference ? `<a href="${esc(r.reference)}" target="_blank" rel="noopener">source ↗</a>` : '—'}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>`;
+    }
+    res.innerHTML = html;
+  }
+
+  // ===================== Full database =====================
+  function renderDatabase() {
+    CURRENT_ROUTE = 'database'; setActive('database'); showBanner();
+    setApp(`
+      <section class="panel">
+        <h2>Complete Number Database (0000–9999)</h2>
+        <p class="muted">Every 4-digit number in ascending order. Numbers with <strong>zero</strong> recorded appearances are dimmed. Filter, search and paginate below.</p>
+        <div class="filters">
+          <label>Show
+            <select id="db-filter">
+              <option value="all">All numbers</option>
+              <option value="has">Has records</option>
+              <option value="no">No records (zero)</option>
+            </select>
+          </label>
+          <label>Find number
+            <input id="db-search" type="text" inputmode="numeric" maxlength="4" placeholder="contains e.g. 452">
+          </label>
+          <button class="btn ghost" id="db-reset">Reset</button>
+        </div>
+        <div id="db-stats" class="db-stats"></div>
+        <div class="table-wrap"><table class="data-table" id="db-table">
+          <thead><tr><th>Number</th><th>Appearance count</th><th>Available records</th></tr></thead>
+          <tbody id="db-body"></tbody>
+        </table></div>
+        <div class="pager" id="db-pager"></div>
+      </section>
+    `);
+    $('#db-filter').value = dbState.filter;
+    $('#db-search').value = dbState.search;
+    $('#db-filter').addEventListener('change', e => { dbState.filter = e.target.value; dbState.page = 1; renderDbTable(); });
+    $('#db-search').addEventListener('input', e => { dbState.search = e.target.value.replace(/[^0-9]/g, '').slice(0, 4); dbState.page = 1; renderDbTable(); });
+    $('#db-reset').addEventListener('click', () => {
+      dbState.filter = 'all'; dbState.search = ''; dbState.page = 1;
+      $('#db-filter').value = 'all'; $('#db-search').value = ''; renderDbTable();
+    });
+    renderDbTable();
+  }
+
+  function renderDbTable() {
+    const rows = [];
+    let zeros = 0;
+    for (let i = 0; i < 10000; i++) {
+      const k = pad4(i); const e = GLOBAL[k];
+      if (e.count === 0) zeros++;
+      rows.push({ n: k, count: e.count, has: e.count > 0 });
+    }
+    let view = rows;
+    if (dbState.filter === 'has') view = view.filter(r => r.has);
+    else if (dbState.filter === 'no') view = view.filter(r => !r.has);
+    if (dbState.search) view = view.filter(r => r.n.includes(dbState.search));
+    const total = view.length;
+    const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    if (dbState.page > pages) dbState.page = pages;
+    const start = (dbState.page - 1) * PAGE_SIZE;
+    const slice = view.slice(start, start + PAGE_SIZE);
+    const withRecords = 10000 - zeros;
+    $('#db-stats').innerHTML = `<span><strong>${total.toLocaleString()}</strong> numbers match · <strong>${withRecords.toLocaleString()}</strong> have records · <strong>${zeros.toLocaleString()}</strong> have zero appearances</span>`;
+    $('#db-body').innerHTML = slice.map(r => `<tr class="${r.has ? '' : 'zero'}">
+      <td><span class="num-chip">${r.n}</span></td>
+      <td>${r.count.toLocaleString()}</td>
+      <td>${r.has ? `<button class="link-btn" data-num="${r.n}">View ${r.count} record${r.count === 1 ? '' : 's'}</button>` : '<span class="muted">None</span>'}</td>
+    </tr>`).join('');
+    renderPager($('#db-pager'), dbState.page, pages, p => { dbState.page = p; renderDbTable(); });
+    $$('#db-body .link-btn').forEach(b => b.addEventListener('click', () => {
+      location.hash = '#/search';
+      setTimeout(() => { const inp = $('#search-input'); if (inp) { inp.value = b.dataset.num; refreshDateOptions(); doNumberSearch(); } }, 60);
+    }));
+  }
+
+  function renderPager(el, page, pages, onPage) {
+    if (!el) return;
+    if (pages <= 1) { el.innerHTML = ''; return; }
+    const btn = (label, p, disabled, active) =>
+      `<button class="pg ${active ? 'active' : ''}" ${disabled ? 'disabled' : ''} data-p="${p}">${label}</button>`;
+    let html = btn('« First', 1, page === 1) + btn('‹ Prev', page - 1, page === 1);
+    const w = 2, from = Math.max(1, page - w), to = Math.min(pages, page + w);
+    if (from > 1) html += '<span class="pg-ell">…</span>';
+    for (let p = from; p <= to; p++) html += btn(String(p), p, false, p === page);
+    if (to < pages) html += '<span class="pg-ell">…</span>';
+    html += btn('Next ›', page + 1, page === pages) + btn('Last »', pages, page === pages);
+    html += `<span class="pg-info">Page ${page} / ${pages}</span>`;
+    el.innerHTML = html;
+    $$('button.pg[data-p]', el).forEach(b => b.addEventListener('click', () => {
+      if (!b.disabled) onPage(parseInt(b.dataset.p, 10));
+    }));
+  }
+
+  // ===================== Companies =====================
+  function renderCompanies() {
+    CURRENT_ROUTE = 'companies'; setActive('companies'); showBanner();
+    const companies = DATA.companies || [];
+    const cards = companies.map(c => {
+      const draws = c.draws || [];
+      const recs = draws.reduce((a, d) => a + (d.winningNumbers || []).length, 0);
+      const nums = new Set();
+      draws.forEach(d => (d.winningNumbers || []).forEach(n => nums.add(pad4(parseInt(n, 10)))));
+      const rng = companyDateRange(c);
+      return `<a class="company-card" href="#/company/${esc(c.id)}">
+        <div class="cc-top"><h3>${esc(c.name)}</h3>${statusPill(c.status || 'sample')}</div>
+        <div class="cc-freq">${esc(c.frequency || '—')}</div>
+        <div class="cc-stats">
+          <div><span class="v">${draws.length}</span><span class="l">Draws</span></div>
+          <div><span class="v">${recs}</span><span class="l">Records</span></div>
+          <div><span class="v">${nums.size}</span><span class="l">Distinct #</span></div>
+        </div>
+        <div class="cc-range">Coverage: ${rng.from ? fmtDate(rng.from) + ' – ' + fmtDate(rng.to) : 'no records loaded'}</div>
+        <div class="cc-desc">${esc(c.description || '')}</div>
+      </a>`;
+    }).join('');
+    setApp(`
+      <section class="panel">
+        <h2>Company-wise Dashboard</h2>
+        <p class="muted">Separate sections for every Kerala Lottery brand with verified/sample data available. Click a card for full details.</p>
+        <div class="company-grid">${cards}</div>
+      </section>
+    `);
+  }
+
+  // ===================== Company detail =====================
+  function renderCompany(id) {
+    CURRENT_ROUTE = 'company'; setActive(''); showBanner();
+    const c = (DATA.companies || []).find(x => x.id === id);
+    if (!c) {
+      setApp(`<section class="panel"><div class="empty">Company not found.</div><a class="btn ghost" href="#/companies">← Back to companies</a></section>`);
+      return;
+    }
+    if (!companyState[id]) companyState[id] = { filter: 'all', search: '', page: 1 };
+    const st = companyState[id];
+    const draws = c.draws || [];
+    const rng = companyDateRange(c);
+    const idx = COMPANY_INDEX[id] || {};
+    let numbersWith = 0;
+    for (let i = 0; i < 10000; i++) if ((idx[pad4(i)] || {}).count > 0) numbersWith++;
+    const drawRows = draws.map(d => `<tr>
+      <td>${fmtDate(d.date)}</td>
+      <td>${esc(d.drawName || '—')}</td>
+      <td>${statusPill(d.status || c.status || 'sample')}</td>
+      <td>${(d.winningNumbers || []).map(n => `<span class="num-chip">${esc(pad4(parseInt(n, 10)))}</span>`).join(' ') || '—'}</td>
+      <td>${d.reference ? `<a href="${esc(d.reference)}" target="_blank" rel="noopener">source ↗</a>` : '—'}</td>
+    </tr>`).join('');
+    setApp(`
+      <section class="panel">
+        <a class="btn ghost back" href="#/companies">← All companies</a>
+        <div class="company-head">
+          <h2>${esc(c.name)}</h2>
+          <div class="meta-row">
+            <div class="meta-chip">${statusPill(c.status || 'sample')}</div>
+            <div class="meta-chip">${esc(c.frequency || '—')}</div>
+            <div class="meta-chip">Coverage: ${rng.from ? fmtDate(rng.from) + ' – ' + fmtDate(rng.to) : 'no records'}</div>
+          </div>
+        </div>
+        <p class="muted">${esc(c.description || '')}</p>
+        <div class="stat-grid small-grid">
+          <div class="stat-card"><div class="stat-value">${draws.length}</div><div class="stat-label">Historical draws</div></div>
+          <div class="stat-card"><div class="stat-value">${draws.reduce((a, d) => a + (d.winningNumbers || []).length, 0)}</div><div class="stat-label">Winning-number records</div></div>
+          <div class="stat-card"><div class="stat-value">${numbersWith.toLocaleString()}</div><div class="stat-label">Numbers with ≥1 appearance</div></div>
+          <div class="stat-card"><div class="stat-value">${(10000 - numbersWith).toLocaleString()}</div><div class="stat-label">Numbers with zero appearances</div></div>
+        </div>
+        <h3>Historical draw records</h3>
+        ${draws.length
+        ? `<div class="table-wrap"><table class="data-table"><thead><tr><th>Date</th><th>Draw</th><th>Status</th><th>Winning numbers</th><th>Reference</th></tr></thead><tbody>${drawRows}</tbody></table></div>`
+        : `<div class="empty">No historical draw records are loaded for this brand yet.</div>`}
+        <h3>Number frequency (0000–9999)</h3>
+        <div class="filters">
+          <label>Show
+            <select id="co-filter">
+              <option value="all">All numbers</option>
+              <option value="has">Has records</option>
+              <option value="no">No records (zero)</option>
+            </select>
+          </label>
+          <label>Find number
+            <input id="co-search" type="text" inputmode="numeric" maxlength="4" placeholder="contains">
+          </label>
+        </div>
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>Number</th><th>Appearance count</th><th>Available records</th></tr></thead><tbody id="co-body"></tbody></table></div>
+        <div class="pager" id="co-pager"></div>
+      </section>
+    `);
+    $('#co-filter').value = st.filter;
+    $('#co-search').value = st.search;
+    $('#co-filter').addEventListener('change', e => { st.filter = e.target.value; st.page = 1; renderCoTable(id); });
+    $('#co-search').addEventListener('input', e => { st.search = e.target.value.replace(/[^0-9]/g, '').slice(0, 4); st.page = 1; renderCoTable(id); });
+    renderCoTable(id);
+  }
+
+  function renderCoTable(id) {
+    const st = companyState[id];
+    const idx = COMPANY_INDEX[id] || {};
+    const rows = [];
+    for (let i = 0; i < 10000; i++) {
+      const k = pad4(i); const e = idx[k] || { count: 0 };
+      rows.push({ n: k, count: e.count, has: e.count > 0 });
+    }
+    let view = rows;
+    if (st.filter === 'has') view = view.filter(r => r.has);
+    else if (st.filter === 'no') view = view.filter(r => !r.has);
+    if (st.search) view = view.filter(r => r.n.includes(st.search));
+    const pages = Math.max(1, Math.ceil(view.length / PAGE_SIZE));
+    if (st.page > pages) st.page = pages;
+    const start = (st.page - 1) * PAGE_SIZE;
+    const slice = view.slice(start, start + PAGE_SIZE);
+    $('#co-body').innerHTML = slice.map(r => `<tr class="${r.has ? '' : 'zero'}">
+      <td><span class="num-chip">${r.n}</span></td>
+      <td>${r.count.toLocaleString()}</td>
+      <td>${r.has ? r.count.toLocaleString() : '<span class="muted">None</span>'}</td>
+    </tr>`).join('');
+    renderPager($('#co-pager'), st.page, pages, p => { st.page = p; renderCoTable(id); });
+  }
+
+  // ===================== Update system =====================
+  async function checkForUpdates() {
+    setUpdateStatus('checking');
+    try {
+      const res = await fetch('data/lottery-data.json', { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const json = await res.json();
+      if (!json || !Array.isArray(json.companies)) throw new Error('bad payload');
+      const newTs = json.meta && json.meta.lastUpdated;
+      const oldTs = DATA.meta && DATA.meta.lastUpdated;
+      if (newTs && oldTs && newTs !== oldTs) {
+        DATA = json; buildIndexes(); showBanner(); router();
+        toast('Database refreshed with new records.', 'ok');
+      } else {
+        toast('Database is up to date.', 'ok');
+      }
+      setUpdateStatus('ok', newTs || (DATA.meta && DATA.meta.lastUpdated));
+    } catch (e) {
+      if (location.protocol === 'file:' || DATA_SOURCE === 'embedded') {
+        setUpdateStatus('embedded', DATA.meta && DATA.meta.lastUpdated);
+        toast('Bundled copy — update checks require the hosted site.', 'err');
+      } else {
+        setUpdateStatus('error', DATA.meta && DATA.meta.lastUpdated);
+        toast('Update check failed — showing last loaded data.', 'err');
+      }
+    }
+  }
+  function startUpdateTimer() {
+    if (UPDATE_TIMER) clearInterval(UPDATE_TIMER);
+    UPDATE_TIMER = setInterval(checkForUpdates, 5 * 60 * 1000);
+  }
+
+  // ===================== Init =====================
+  function bindChrome() {
+    $('#nav-toggle').addEventListener('click', () => $('#mainnav').classList.toggle('open'));
+    $('#update-btn').addEventListener('click', checkForUpdates);
+    $$('.mainnav a[data-route]').forEach(a => a.addEventListener('click', closeNav));
+  }
+  async function init() {
+    await loadData();
+    buildIndexes();
+    bindChrome();
+    showBanner();
+    setUpdateStatus('ok', (DATA.meta && DATA.meta.lastUpdated) || null);
+    window.addEventListener('hashchange', router);
+    if (!location.hash) location.hash = '#/home';
+    router();
+    startUpdateTimer();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+
+</script>
+</body>
+</html>
